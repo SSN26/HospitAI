@@ -37,6 +37,14 @@ describe("HospitAI API Auth, Validation & Tenant Isolation Guards", () => {
     expect(res.body.error).toBe("Validation failed");
   });
 
+  it("validates public AI appointment booking payloads before DB writes", async () => {
+    const res = await request(app)
+      .post("/api/v1/public/appointments/ai-recommend")
+      .send({ needDescription: "hi" });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("Validation failed");
+  });
+
   it("serves OpenAPI 3.0.3 spec JSON without requiring auth", async () => {
     const res = await request(app).get("/api/docs.json");
     expect(res.status).toBe(200);

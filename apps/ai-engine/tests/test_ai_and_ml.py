@@ -113,3 +113,39 @@ def test_ml_insights_returns_forecasts_and_anomalies():
     assert len(data["bedOccupancyForecast"]["predictions"]) == 7
     assert data["bottleneckPredictions"]["assessments"][0]["bottleneckRisk"] == "HIGH"
     assert data["expenditureAnomalies"]["anomaliesDetected"] >= 1
+
+
+def test_public_booking_recommendation_ranks_city_and_specialty():
+    res = client.post(
+        "/v1/public/recommend-booking",
+        headers=HEADERS,
+        json={
+            "need_description": "Chest pain and high blood pressure check",
+            "preferred_city": "Harare",
+            "candidates": [
+                {
+                    "hospitalId": "h2",
+                    "hospitalName": "Bulawayo Specialist Medical Centre",
+                    "hospitalCity": "Bulawayo",
+                    "doctorId": "d2",
+                    "doctorName": "Dr. Khumalo",
+                    "doctorSpecialty": "Paediatric Medicine",
+                    "departmentName": "Paediatrics",
+                },
+                {
+                    "hospitalId": "h1",
+                    "hospitalName": "Avenues Premier Private Hospital",
+                    "hospitalCity": "Harare",
+                    "doctorId": "d1",
+                    "doctorName": "Dr. Katsande",
+                    "doctorSpecialty": "Interventional Cardiology",
+                    "departmentName": "Cardiology & Internal Medicine",
+                },
+            ],
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["topPick"]["doctorId"] == "d1"
+    assert body["topPick"]["hospitalName"] == "Avenues Premier Private Hospital"
+

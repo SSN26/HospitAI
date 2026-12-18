@@ -99,6 +99,12 @@ export default function HomePage() {
 
           <div className="flex flex-wrap gap-3 pt-2">
             <Link
+              href="/book-appointment"
+              className="rounded-lg bg-sky-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-400"
+            >
+              Book Appointment (AI Match)
+            </Link>
+            <Link
               href="/onboarding"
               className="rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-500"
             >

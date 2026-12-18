@@ -48,6 +48,13 @@ class VoiceCheckRequest(BaseModel):
     authenticated: bool = False
 
 
+class PublicBookingRecommendRequest(BaseModel):
+    need_description: str
+    preferred_city: str | None = None
+    visit_type: str = "IN_PERSON"
+    candidates: list[dict[str, Any]] = []
+
+
 SENSITIVE_VOICE_KEYWORDS = ("approve", "transfer", "dispense", "delete", "suspend", "credit note", "discharge")
 
 
@@ -107,4 +114,71 @@ def voice_command_guard(payload: VoiceCheckRequest) -> dict[str, Any]:
         "sttProvider": settings.voice_stt_provider,
         "ttsProvider": settings.voice_tts_provider,
         "message": "Explicit UI/PIN confirmation required before executing sensitive action." if requires_confirm else "Safe read/query voice command.",
+    }
+
+
+SPECIALTY_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "cardio": ("chest", "heart", "palpitation", "bp", "blood pressure", "hypertension", "cardio"),
+    "ortho": ("bone", "fracture", "knee", "back pain", "joint", "ortho", "sprain"),
+    "pediatric": ("child", "baby", "infant", "pediatric", "paediatric", "fever in child"),
+    "radiology": ("scan", "x-ray", "xray", "ultrasound", "mri", "ct"),
+    "family": ("checkup", "flu", "cough", "fever", "headache", "general", "gp", "consultation"),
+}
+
+
+@app.post("/v1/public/recommend-booking")
+def recommend_public_booking(
+    payload: PublicBookingRecommendRequest,
+    x_hospitai_secret: str | None = Header(default=None),
+) -> dict[str, Any]:
+    verify_secret(x_hospitai_secret)
+    need = payload.need_description.lower()
+    city_pref = (payload.preferred_city or "").strip().lower()
+
+    matched_keywords: list[str] = []
+    for tag, words in SPECIALTY_KEYWORDS.items():
+        if any(w in need for w in words):
+            matched_keywords.append(tag)
+
+    scored: list[dict[str, Any]] = []
+    for item in payload.candidates:
+        score = 10
+        reasons: list[str] = []
+        hosp_city = str(item.get("hospitalCity") or "").lower()
+        hosp_name = str(item.get("hospitalName") or "").lower()
+        specialty = str(item.get("doctorSpecialty") or "").lower()
+        dept_name = str(item.get("departmentName") or "").lower()
+
+        if city_pref and (city_pref in hosp_city or city_pref in hosp_name):
+            score += 35
+            reasons.append(f"Located in preferred city ({item.get('hospitalCity')})")
+        elif hosp_city and hosp_city in need:
+            score += 35
+            reasons.append(f"Matches location mentioned in request ({item.get('hospitalCity')})")
+
+        for kw in matched_keywords:
+            if kw in specialty or kw in dept_name:
+                score += 40
+                reasons.append(f"Specialist match ({item.get('doctorSpecialty') or item.get('departmentName')})")
+
+        if not reasons:
+            reasons.append(f"Available {item.get('doctorSpecialty') or 'Hospital Physician'} at {item.get('hospitalName')}")
+
+        scored.append({
+            **item,
+            "matchScore": score,
+            "matchReason": " • ".join(reasons),
+        })
+
+    scored.sort(key=lambda x: x["matchScore"], reverse=True)
+    top_pick = scored[0] if scored else None
+    return {
+        "topPick": top_pick,
+        "recommendations": scored[:6],
+        "aiSummary": (
+            f"HospitAI recommends {top_pick['doctorName']} ({top_pick.get('doctorSpecialty') or 'General Medicine'}) "
+            f"at {top_pick['hospitalName']} ({top_pick.get('hospitalCity', '')})."
+            if top_pick
+            else "No active doctors matched your criteria."
+        ),
     }

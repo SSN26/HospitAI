@@ -10,6 +10,7 @@ import { openApiSpec } from "./docs/openapi.js";
 import { createRateLimiter, errorHandler } from "./middleware/security.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { tenantsRouter } from "./modules/tenants/tenants.routes.js";
+import { publicBookingRouter } from "./modules/appointments/publicBooking.routes.js";
 import { superAdminRouter } from "./modules/super-admin/superAdmin.routes.js";
 import { patientsRouter } from "./modules/patients/patients.routes.js";
 import { appointmentsRouter } from "./modules/appointments/appointments.routes.js";
@@ -63,6 +64,7 @@ export function createApp() {
 
   // Public & Core Routes
   app.use("/api/v1/auth", authRouter);
+  app.use("/api/v1/public", publicBookingRouter);
   app.use("/api/v1", tenantsRouter);
   app.use("/api/v1/super-admin", superAdminRouter);
 

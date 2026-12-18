@@ -244,7 +244,7 @@ async function main() {
     });
   }
 
-  // CEO for Tenant B (to test cross-tenant isolation)
+  // CEO & Doctor for Tenant B (to test cross-tenant isolation & multi-city AI booking)
   await prisma.user.upsert({
     where: { email: "ceo@bulawayospecialist.co.zw" },
     update: {},
@@ -255,6 +255,20 @@ async function main() {
       firstName: "Dr. Bongani",
       lastName: "Nkomo",
       role: UserRole.HOSPITAL_CEO,
+      emailVerifiedAt: new Date(),
+    },
+  });
+  await prisma.user.upsert({
+    where: { email: "doctor@bulawayospecialist.co.zw" },
+    update: {},
+    create: {
+      tenantId: tenantB.id,
+      email: "doctor@bulawayospecialist.co.zw",
+      passwordHash: demoPass,
+      firstName: "Dr. Sibusiso",
+      lastName: "Khumalo",
+      role: UserRole.SPECIALIST_DOCTOR,
+      specialty: "General & Paediatric Medicine",
       emailVerifiedAt: new Date(),
     },
   });
