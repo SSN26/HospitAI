@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "HospitAI — Enterprise AI Hospital Operating System",
-  description:
-    "Multi-tenant AI-native Digital Hospital Management & Executive Intelligence Platform for Zimbabwe & Africa.",
+  title: "HospitAI",
+  description: "HospitAI — Digital Hospital Management & Healthcare Operations Platform.",
+  icons: {
+    icon: "/hospitai-logo.svg",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

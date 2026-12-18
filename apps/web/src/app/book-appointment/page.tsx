@@ -2,8 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { CalendarCheck2, MapPin, Sparkles, Stethoscope } from "lucide-react";
+import { CalendarCheck2, MapPin, Stethoscope } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { HospitAiLogo } from "@/components/HospitAiLogo";
 
 interface Recommendation {
   hospitalId: string;
@@ -106,24 +107,23 @@ export default function PublicBookAppointmentPage() {
     <div className="min-h-screen bg-slate-50 px-6 py-10">
       <div className="mx-auto max-w-4xl space-y-6">
         <div className="flex items-center justify-between">
-          <Link href="/" className="text-xs font-semibold text-teal-700 hover:underline">
-            &larr; Back to HospitAI Home
-          </Link>
-          <Link href="/register" className="text-xs font-semibold text-slate-600 hover:text-teal-700">
-            Patient Portal Registration &rarr;
-          </Link>
+          <HospitAiLogo size="sm" theme="light" />
+          <div className="flex items-center gap-4">
+            <Link href="/" className="text-xs font-semibold text-teal-700 hover:underline">
+              &larr; Sign In
+            </Link>
+            <Link href="/register" className="text-xs font-semibold text-slate-600 hover:text-teal-700">
+              Patient Registration &rarr;
+            </Link>
+          </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-xs">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
-            <Sparkles className="h-3.5 w-3.5" /> HospitAI Public Appointment Finder
-          </div>
-          <h1 className="mt-3 text-2xl font-bold text-slate-900">
-            Book an Appointment — AI Picks the Right Hospital &amp; Doctor
+          <h1 className="text-2xl font-bold text-slate-900">
+            Book an Appointment
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Describe your symptoms or care need below. HospitAI matches you with verified hospitals and
-            available specialists — no sign-in required.
+            Describe your symptoms or care need below to find the right hospital and specialist — no sign-in required.
           </p>
 
           <form onSubmit={findMatches} className="mt-5 space-y-4">
@@ -186,7 +186,7 @@ export default function PublicBookAppointmentPage() {
               disabled={matching}
               className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
             >
-              {matching ? "AI Matching Hospitals & Doctors..." : "Find Best Hospital & Doctor with AI"}
+              {matching ? "Finding Best Match..." : "Find Hospital & Doctor"}
             </button>
           </form>
         </div>
@@ -217,7 +217,7 @@ export default function PublicBookAppointmentPage() {
                       <span className="text-sm font-bold text-slate-900">{rec.doctorName}</span>
                       {idx === 0 && (
                         <span className="rounded-full bg-teal-700 px-2.5 py-0.5 text-[10px] font-semibold text-white">
-                          AI TOP PICK
+                          RECOMMENDED
                         </span>
                       )}
                     </div>

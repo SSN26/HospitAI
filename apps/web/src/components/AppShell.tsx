@@ -24,6 +24,7 @@ import {
   Video,
 } from "lucide-react";
 import { apiFetch, AuthSession, clearSession, getSession, WS_BASE } from "@/lib/api";
+import { HospitAiLogo } from "@/components/HospitAiLogo";
 
 interface NavItem {
   label: string;
@@ -124,12 +125,7 @@ export function AppShell({
       {/* Sidebar */}
       <aside className="hidden w-68 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
         <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
-          <div
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold text-white shadow-xs"
-            style={{ backgroundColor: brandColor }}
-          >
-            H+
-          </div>
+          <HospitAiLogo size="sm" showWordmark={false} accentColor={brandColor} />
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-slate-900">
               {session.hospital?.name || "HospitAI SaaS HQ"}

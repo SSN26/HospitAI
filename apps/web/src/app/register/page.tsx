@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
+import { HospitAiLogo } from "@/components/HospitAiLogo";
 
 export default function PatientRegisterPage() {
   const [hospitals, setHospitals] = useState<Array<{ slug: string; name: string; city: string }>>([]);
@@ -49,9 +50,12 @@ export default function PatientRegisterPage() {
 
   return (
     <div className="mx-auto max-w-xl px-6 py-10">
-      <Link href="/" className="text-xs font-semibold text-teal-700 hover:underline">
-        &larr; Back to Sign In
-      </Link>
+      <div className="flex items-center justify-between">
+        <HospitAiLogo size="sm" theme="light" />
+        <Link href="/" className="text-xs font-semibold text-teal-700 hover:underline">
+          &larr; Back to Sign In
+        </Link>
+      </div>
       <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-7 shadow-xs">
         <h1 className="text-2xl font-bold text-slate-900">Patient Portal Registration</h1>
         <form onSubmit={submit} className="mt-5 grid gap-4 sm:grid-cols-2">

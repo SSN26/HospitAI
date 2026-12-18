@@ -3,8 +3,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Sparkles } from "lucide-react";
 import { apiFetch, AuthSession, saveSession } from "@/lib/api";
+import { HospitAiLogo } from "@/components/HospitAiLogo";
 
 export default function HomePage() {
   const router = useRouter();
@@ -43,9 +43,8 @@ export default function HomePage() {
       <div className="mx-auto grid w-full max-w-5xl gap-10 px-6 py-12 lg:grid-cols-12 lg:items-center">
         {/* Left Hero */}
         <div className="space-y-6 lg:col-span-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-teal-500/30 bg-teal-500/10 px-4 py-1.5 text-sm font-semibold text-teal-300">
-            <Sparkles className="h-4 w-4" />
-            HospitAI
+          <div>
+            <HospitAiLogo size="lg" theme="dark" />
           </div>
 
           <div className="flex flex-wrap gap-3 pt-2">
@@ -53,7 +52,7 @@ export default function HomePage() {
               href="/book-appointment"
               className="rounded-lg bg-sky-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-400"
             >
-              Book Appointment (AI Match)
+              Book Appointment
             </Link>
             <Link
               href="/onboarding"
