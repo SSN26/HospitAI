@@ -21,34 +21,73 @@ import { createRateLimiter, validateBody } from "../../middleware/security.js";
 export const authRouter = Router();
 const authRateLimiter = createRateLimiter({ windowMs: 60_000, max: 20, keyPrefix: "auth" });
 
-const LoginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(1),
-  mfaCode: z.string().optional(),
-  deviceName: z.string().optional(),
-});
+const LoginSchema = z
+  .object({
+    identifier: z.string().trim().min(1).optional(),
+    email: z.string().trim().min(1).optional(),
+    password: z.string().min(1),
+    mfaCode: z.string().optional(),
+    deviceName: z.string().optional(),
+  })
+  .refine((data) => Boolean(data.identifier || data.email), {
+    message: "Username, email or phone number is required",
+    path: ["identifier"],
+  });
+
+function normalizePhoneCandidates(raw: string): string[] {
+  const trimmed = raw.trim();
+  const compact = trimmed.replace(/[\s\-()]/g, "");
+  const out = new Set<string>([trimmed, compact]);
+  if (compact.startsWith("0") && compact.length >= 9) {
+    out.add(`+263${compact.slice(1)}`);
+  }
+  if (compact.startsWith("263") && !compact.startsWith("+")) {
+    out.add(`+${compact}`);
+  }
+  return Array.from(out);
+}
 
 authRouter.post("/login", authRateLimiter, validateBody(LoginSchema), async (req, res) => {
-  const { email, password, mfaCode, deviceName } = req.body;
-  const normalizedEmail = email.trim().toLowerCase();
+  const rawIdentifier = (req.body.identifier ?? req.body.email ?? "").trim();
+  const { password, mfaCode, deviceName } = req.body;
+  const normalizedLower = rawIdentifier.toLowerCase();
+  const phoneCandidates = normalizePhoneCandidates(rawIdentifier);
   const ip = req.ip ?? null;
   const userAgent = req.headers["user-agent"] ?? null;
 
-  const user = await prisma.user.findUnique({
-    where: { email: normalizedEmail },
+  const candidates = await prisma.user.findMany({
+    where: {
+      OR: [
+        { email: normalizedLower },
+        { username: normalizedLower },
+        { phone: { in: phoneCandidates } },
+      ],
+    },
     include: {
       tenant: true,
       patientProfile: { select: { id: true, mrn: true } },
     },
   });
 
+  let user = candidates[0] ?? null;
+  if (candidates.length > 1) {
+    for (const candidate of candidates) {
+      if (await verifyPassword(password, candidate.passwordHash)) {
+        user = candidate;
+        break;
+      }
+    }
+  }
+
   if (!user) {
     await prisma.loginHistory.create({
-      data: { email: normalizedEmail, success: false, ipAddress: ip, userAgent, failureReason: "USER_NOT_FOUND" },
+      data: { email: normalizedLower, success: false, ipAddress: ip, userAgent, failureReason: "USER_NOT_FOUND" },
     });
-    res.status(401).json({ error: "Invalid email or password" });
+    res.status(401).json({ error: "Invalid credentials or password" });
     return;
   }
+
+  const normalizedEmail = user.email;
 
   if (user.lockedUntil && user.lockedUntil > new Date()) {
     await prisma.loginHistory.create({
@@ -97,7 +136,7 @@ authRouter.post("/login", authRateLimiter, validateBody(LoginSchema), async (req
         failureReason: "INVALID_PASSWORD",
       },
     });
-    res.status(401).json({ error: "Invalid email or password" });
+    res.status(401).json({ error: "Invalid credentials or password" });
     return;
   }
 
@@ -552,6 +591,7 @@ authRouter.post(
       hospitalSlug: z.string().min(2),
       firstName: z.string().min(1),
       lastName: z.string().min(1),
+      username: z.string().min(3).regex(/^[a-zA-Z0-9._-]+$/).optional(),
       email: z.string().email(),
       phone: z.string().min(6),
       password: z.string().min(8),
@@ -567,9 +607,12 @@ authRouter.post(
       return;
     }
     const email = req.body.email.trim().toLowerCase();
-    const existing = await prisma.user.findUnique({ where: { email } });
+    const username = req.body.username ? req.body.username.trim().toLowerCase() : null;
+    const existing = await prisma.user.findFirst({
+      where: { OR: [{ email }, ...(username ? [{ username }] : [])] },
+    });
     if (existing) {
-      res.status(409).json({ error: "An account with this email already exists" });
+      res.status(409).json({ error: "An account with this email or username already exists" });
       return;
     }
     const mrn = `MRN-${tenant.code}-${Date.now().toString().slice(-6)}`;
@@ -579,6 +622,7 @@ authRouter.post(
       const user = await tx.user.create({
         data: {
           tenantId: tenant.id,
+          username,
           email,
           passwordHash,
           firstName: req.body.firstName,

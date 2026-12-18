@@ -445,6 +445,7 @@ model User {
   tenantId             String?   // Null only for SAAS_SUPER_ADMIN platform accounts
   branchId             String?
   departmentId         String?
+  username             String?   @unique
   email                String    @unique
   passwordHash         String
   firstName            String

@@ -52,9 +52,11 @@ async function main() {
   const demoPass = await hashPw("HospitAI@2026!");
   await prisma.user.upsert({
     where: { email: "superadmin@hospitai.co.zw" },
-    update: {},
+    update: { username: "superadmin", phone: "+263771000001" },
     create: {
+      username: "superadmin",
       email: "superadmin@hospitai.co.zw",
+      phone: "+263771000001",
       passwordHash: demoPass,
       firstName: "Tendai",
       lastName: "Mupfumi",
@@ -212,14 +214,18 @@ async function main() {
   const createdUsers: Record<string, string> = {};
   for (let i = 0; i < staffSpecs.length; i++) {
     const s = staffSpecs[i];
+    const uname = s.email.split("@")[0];
+    const staffPhone = `+263771100${String(i + 10).padStart(3, "0")}`;
     const u = await prisma.user.upsert({
       where: { email: s.email },
-      update: {},
+      update: { username: uname, phone: staffPhone },
       create: {
         tenantId: tenantA.id,
         branchId: branchA.id,
         departmentId: s.deptCode ? depts[s.deptCode] : null,
+        username: uname,
         email: s.email,
+        phone: staffPhone,
         passwordHash: demoPass,
         firstName: s.firstName,
         lastName: s.lastName,
@@ -336,9 +342,10 @@ async function main() {
   // Patients + Portal User Account for Patient 1
   const patientUser = await prisma.user.upsert({
     where: { email: "patient@avenuespremier.co.zw" },
-    update: {},
+    update: { username: "patient", phone: "+263772100200" },
     create: {
       tenantId: tenantA.id,
+      username: "patient",
       email: "patient@avenuespremier.co.zw",
       passwordHash: demoPass,
       firstName: "Tariro",

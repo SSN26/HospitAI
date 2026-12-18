@@ -10,6 +10,7 @@ export default function PatientRegisterPage() {
     hospitalSlug: "avenues-premier",
     firstName: "",
     lastName: "",
+    username: "",
     email: "",
     phone: "",
     password: "",
@@ -32,9 +33,13 @@ export default function PatientRegisterPage() {
     e.preventDefault();
     setMsg({});
     try {
+      const payload = {
+        ...form,
+        ...(form.username.trim() ? { username: form.username.trim() } : { username: undefined }),
+      };
       const res = await apiFetch<{ mrn: string; hospitalName: string }>("/api/v1/auth/patient-register", {
         method: "POST",
-        body: JSON.stringify(form),
+        body: JSON.stringify(payload),
       });
       setMsg({ ok: `Registered at ${res.hospitalName}! Your MRN is ${res.mrn}. You can now sign in.` });
     } catch (err) {
@@ -77,6 +82,12 @@ export default function PatientRegisterPage() {
             value={form.lastName}
             onChange={(e) => setForm({ ...form, lastName: e.target.value })}
             className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          />
+          <input
+            placeholder="Username (optional)"
+            value={form.username}
+            onChange={(e) => setForm({ ...form, username: e.target.value })}
+            className="sm:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm"
           />
           <input
             type="email"
