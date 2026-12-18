@@ -1,0 +1,85 @@
+name: HospitAI CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  api-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: hospitai
+          POSTGRES_PASSWORD: hospitai_ci_password
+          POSTGRES_DB: hospitai_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install API dependencies
+        run: npm --prefix apps/api ci
+      - name: Generate Prisma client & apply migrations
+        env:
+          DATABASE_URL: postgresql://hospitai:hospitai_ci_password@localhost:5432/hospitai_test?schema=public
+        run: |
+          npm --prefix apps/api run db:generate
+          npm --prefix apps/api run db:deploy
+      - name: Run API typecheck, lint & tests
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://hospitai:hospitai_ci_password@localhost:5432/hospitai_test?schema=public
+          REDIS_URL: redis://localhost:6379
+          JWT_ACCESS_SECRET: ci-access-secret-minimum-32-characters-long
+          JWT_REFRESH_SECRET: ci-refresh-secret-minimum-32-characters-long
+          DATA_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          AI_ENGINE_SHARED_SECRET: ci-ai-engine-secret-minimum-32-chars
+        run: |
+          npm --prefix apps/api run build
+          npm --prefix apps/api test
+
+  ai-engine-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install AI Engine dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r apps/ai-engine/requirements.txt
+      - name: Run AI & ML pytest suite
+        run: python -m pytest apps/ai-engine/tests -v
+
+  web-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Web dependencies
+        run: npm --prefix apps/web ci
+      - name: Build Next.js Web App
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:4100
+          NEXT_PUBLIC_WS_URL: ws://localhost:4100/ws
+        run: |
+          npm --prefix apps/web run lint
+          npm --prefix apps/web run build

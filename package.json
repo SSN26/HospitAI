@@ -1,0 +1,29 @@
+{
+  "name": "hospitai-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HospitAI — Enterprise Multi-Tenant AI-Powered Hospital Operating System",
+  "scripts": {
+    "install:api": "npm --prefix apps/api install",
+    "install:web": "npm --prefix apps/web install",
+    "install:all": "npm run install:api && npm run install:web",
+    "dev:api": "npm --prefix apps/api run dev",
+    "dev:web": "npm --prefix apps/web run dev",
+    "dev:ai": "python -m uvicorn app.main:app --app-dir apps/ai-engine --host 0.0.0.0 --port 8100 --reload",
+    "build:api": "npm --prefix apps/api run build",
+    "build:web": "npm --prefix apps/web run build",
+    "build": "npm run build:api && npm run build:web",
+    "db:generate": "npm --prefix apps/api run db:generate",
+    "db:migrate": "npm --prefix apps/api run db:migrate",
+    "db:deploy": "npm --prefix apps/api run db:deploy",
+    "db:seed": "npm --prefix apps/api run db:seed",
+    "test:api": "npm --prefix apps/api test",
+    "test:web": "npm --prefix apps/web test",
+    "test:ai": "python -m pytest apps/ai-engine/tests -v",
+    "test": "npm run test:api && npm run test:web && npm run test:ai",
+    "lint": "npm --prefix apps/api run lint && npm --prefix apps/web run lint"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
