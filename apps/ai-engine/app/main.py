@@ -117,13 +117,13 @@ def voice_command_guard(payload: VoiceCheckRequest) -> dict[str, Any]:
     }
 
 
-SPECIALTY_KEYWORDS: dict[str, tuple[str, ...]] = {
-    "cardio": ("chest", "heart", "palpitation", "bp", "blood pressure", "hypertension", "cardio"),
-    "ortho": ("bone", "fracture", "knee", "back pain", "joint", "ortho", "sprain"),
-    "pediatric": ("child", "baby", "infant", "pediatric", "paediatric", "fever in child"),
-    "radiology": ("scan", "x-ray", "xray", "ultrasound", "mri", "ct"),
-    "family": ("checkup", "flu", "cough", "fever", "headache", "general", "gp", "consultation"),
-}
+SPECIALTY_RULES: list[tuple[tuple[str, ...], tuple[str, ...]]] = [
+    (("chest", "heart", "palpitation", "bp", "blood pressure", "hypertension", "cardio"), ("cardio", "cardiology")),
+    (("bone", "fracture", "knee", "back pain", "joint", "ortho", "sprain"), ("ortho", "orthopaedic", "orthopedic", "surg")),
+    (("child", "baby", "infant", "pediatric", "paediatric"), ("pediatric", "paediatric")),
+    (("scan", "x-ray", "xray", "ultrasound", "mri", "ct"), ("radiology", "imaging")),
+    (("checkup", "flu", "cough", "fever", "headache", "general", "gp", "consultation"), ("family", "general", "outpatient")),
+]
 
 
 @app.post("/v1/public/recommend-booking")
@@ -135,10 +135,10 @@ def recommend_public_booking(
     need = payload.need_description.lower()
     city_pref = (payload.preferred_city or "").strip().lower()
 
-    matched_keywords: list[str] = []
-    for tag, words in SPECIALTY_KEYWORDS.items():
-        if any(w in need for w in words):
-            matched_keywords.append(tag)
+    target_terms: list[str] = []
+    for query_words, spec_terms in SPECIALTY_RULES:
+        if any(w in need for w in query_words):
+            target_terms.extend(spec_terms)
 
     scored: list[dict[str, Any]] = []
     for item in payload.candidates:
@@ -150,16 +150,15 @@ def recommend_public_booking(
         dept_name = str(item.get("departmentName") or "").lower()
 
         if city_pref and (city_pref in hosp_city or city_pref in hosp_name):
-            score += 35
+            score += 50
             reasons.append(f"Located in preferred city ({item.get('hospitalCity')})")
         elif hosp_city and hosp_city in need:
-            score += 35
+            score += 50
             reasons.append(f"Matches location mentioned in request ({item.get('hospitalCity')})")
 
-        for kw in matched_keywords:
-            if kw in specialty or kw in dept_name:
-                score += 40
-                reasons.append(f"Specialist match ({item.get('doctorSpecialty') or item.get('departmentName')})")
+        if any(term in specialty or term in dept_name for term in target_terms):
+            score += 40
+            reasons.append(f"Specialist match ({item.get('doctorSpecialty') or item.get('departmentName')})")
 
         if not reasons:
             reasons.append(f"Available {item.get('doctorSpecialty') or 'Hospital Physician'} at {item.get('hospitalName')}")
